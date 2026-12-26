@@ -1,0 +1,8 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: docsqa
+      POSTGRES_PASSWORD: docsqa
+      POSTGRES_DB: docsqa
+    ports: ["5432:5432"]

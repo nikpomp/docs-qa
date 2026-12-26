@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs Q&amp;A</title>
+<style>
+  body { font: 16px/1.55 system-ui, sans-serif; margin: 0 auto; max-width: 760px; padding: 20px; color: #1c2430; background: #fafafa; }
+  form { display: flex; gap: 8px; } input { flex: 1; min-width: 0; font: inherit; padding: 9px; border: 1px solid #aab4c0; border-radius: 6px; }
+  button { font: inherit; padding: 9px 18px; border: 0; border-radius: 6px; background: #1b6b52; color: #fff; }
+  blockquote { margin: 10px 0; padding-left: 12px; border-left: 3px solid #1b6b52; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; background: #fff; border: 1px solid #dde2e8; padding: 12px; border-radius: 6px; }
+</style>
+<h1>Ask the docs</h1>
+<form><input id="q" aria-label="Question" minlength="3" maxlength="500" required><button>Ask</button></form>
+<div id="out" aria-live="polite"></div>
+<script>
+const out = document.getElementById("out");
+function add(parent, tag, text) { const node = document.createElement(tag); node.textContent = text; parent.append(node); return node; }
+document.querySelector("form").onsubmit = async (event) => {
+  event.preventDefault();
+  out.replaceChildren(); add(out, "p", "Searching…");
+  try {
+    const response = await fetch("/ask", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: document.getElementById("q").value }) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Request failed");
+    out.replaceChildren();
+    if (data.mode === "answer") {
+      add(out, "p", data.answer);
+      data.citations.forEach((c) => add(out, "blockquote", `“${c.quote}” (${c.source}, ${c.heading})`));
+    } else add(out, "p", "No language model is set up, so these are the closest passages.");
+    data.passages.forEach((p) => {
+      const box = add(out, "details", ""); add(box, "summary", `${p.heading} (${p.source})`); add(box, "pre", p.text);
+      box.open = data.mode === "search" && p === data.passages[0];
+    });
+  } catch (error) { out.replaceChildren(); add(out, "p", error.message); }
+};
+</script>
+</html>
